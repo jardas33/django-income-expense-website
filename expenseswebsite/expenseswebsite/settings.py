@@ -12,6 +12,8 @@ https://docs.djangoproject.com/en/5.0/ref/settings/
 
 import os
 from pathlib import Path
+from django.core.exceptions import ImproperlyConfigured
+from django.core.management.utils import get_random_secret_key
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -25,10 +27,23 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/5.0/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-5q529su61azmy09*q0=vwl%70u@pvxi1tdj^e7!+61+2inzj%%'
+# SECRET_KEY comes from the environment only (DJANGO_SECRET_KEY) and is
+# never committed. If it is missing and DEBUG is on, local development
+# still works with a per-process ephemeral key: sessions and tokens do
+# not survive a restart. If it is missing outside DEBUG mode, startup
+# fails loudly instead of silently using an insecure default.
+DEBUG = os.environ.get("DEBUG", "False") == "True"
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY")
+if not SECRET_KEY:
+    if DEBUG:
+        SECRET_KEY = get_random_secret_key()
+    else:
+        raise ImproperlyConfigured(
+            "DJANGO_SECRET_KEY environment variable must be set. Generate one with: "
+            "python -c 'from django.core.management.utils import "
+            "get_random_secret_key; print(get_random_secret_key())'"
+        )
 
 ALLOWED_HOSTS = []
 
